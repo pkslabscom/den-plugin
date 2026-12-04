@@ -1,6 +1,6 @@
 ---
 name: household
-description: "Use whenever the den household connector is connected and the person mentions the house: groceries or a shopping list, who lives here, a contact (the vet, the plumber, the school), a service or bill (internet, insurance, a subscription), or tells you something that happened at home (a repair, a purchase, a meal out, a decision, an appointment, an allergy) without asking you to save it. Also \"what do we have on…\", \"when does … renew\", \"who is our …\"."
+description: "Use whenever the den household connector is connected and the person mentions the house: who lives here, a contact (the vet, the plumber, the school), a service or bill (internet, insurance, a subscription), a message for the house or a member (\"tell Sam…\", the group chat), or tells you something that happened at home (a repair, a purchase, a meal out, a decision, an appointment, an allergy) without asking you to save it. Also \"what do we have on…\", \"when does … renew\", \"who is our …\". Groceries and the shopping list are the Groceries app's, not Household's."
 ---
 
 # den for Household
@@ -112,22 +112,22 @@ And on every client, whatever the kind:
 
 ## What this app adds, in its own words
 
-A house and the people in it: the groceries, who lives here, the contacts, the services and bills (with the bill itself behind each row), a journal of what happened, a ledger of what it cost, and what is coming up. Ask in your own words; every answer says where it came from.
+The house's record: what happened, who lives here, who to call, what it pays for.
 
 | Place | Slot | Kept as | What goes there |
 |---|---|---|---|
-| **Who lives here** | `members` | a table (`change_document`) | The people and pets of the house: birthday, allergies, notes. |
 | **Contacts** | `contacts` | a table (`change_document`) | Everyone outside the house: the vet, the plumber, the school, the neighbour with a key. |
+| **Group chat** | `group_chat` | a table (`change_document`) | The house's group chat: one row per message between members, newest last. |
 | **Journal** | `journal` | an append-only log (`append_entry`) | Anything that happened, and anything booked for a day ahead: a repair, a vet visit, a meal out, a decision, a shop, an appointment, dated. |
-| **Groceries** | `groceries` | a list (`change_document`) | The standing shopping list. |
+| **Who lives here** | `members` | a table (`change_document`) | The people and pets of the house: birthday, allergies, notes. |
 | **Services** | `services` | a table (`change_document`) | What the house pays for or depends on: utilities, insurance, subscriptions, warranties, with what each costs and when it renews. |
 
 On a workspace with no topic of this kind yet, `create_topic` with kind `household` first, and ask for the currency the house pays in and its timezone (kept as the topic's properties), and who lives here (the Members table).
 
-Its rules: Anything about the house is kept here: pass this workspace to find_place and search, and look here before anywhere else. To put something: a live…
+Its rules: Anything about the house is kept here: pass this workspace to find_place and search, and look here before anywhere else. To put something: a live document when the words name one (find_place, then change_document); otherwise it happened, so append_entry on the journal with the amount and its…
 
-| T…
+|…
 
 ## Where this file comes from
 
-Generated from the marketplace listing `household` v9 at https://den-staging.pkslabs.com/skill/household.md. The plugin that carries it is `den-staging-household`.
+Generated from the marketplace listing `household` v10 at https://den-staging.pkslabs.com/skill/household.md. The plugin that carries it is `den-staging-household`.

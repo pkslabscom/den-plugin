@@ -132,4 +132,4 @@ Its rules: A grocery list is one document: the items slot of a groceries topic, 
 
 ## Where this file comes from
 
-Generated from the marketplace listing `groceries` v2 at https://den-staging.pkslabs.com/skill/@stage1-household/groceries.md. The plugin that carries it is `den-staging-stage1-household--groceries`.
+Generated from the marketplace listing `groceries` v3 at https://den-staging.pkslabs.com/skill/@stage1-household/groceries.md. The plugin that carries it is `den-staging-stage1-household--groceries`.
