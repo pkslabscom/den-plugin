@@ -17,6 +17,7 @@ den keeps it: a **topic** of kind `household` holds its places, every write is a
 5. **One artifact per document.** A plan is one artifact with versions, never `plan_v2` or `plan_final`. A dated log is one artifact. Add to it with `append_entry`, never by rewriting the whole file.
 6. **Provenance goes on the topic**, as `references`, not in the body. A reference is a link and a note: a ticket, a receipt, a page, a chat. Tags are for search across topics.
 7. **Markdown by default.** Headings, tables, fenced code and mermaid all draw in den. Use JSON for structured data. A photo or a PDF is a file: `start_upload` and `finish_upload`, never `write_artifact`. den reads the words out of a PDF; a photo reads back as a sentence and a link, not its bytes.
+7a. **A page is one HTML file, like a Claude artifact.** For something people look at or use, such as a dashboard, an explainer, a chart or a small calculator, `write_artifact` one self-contained HTML file with `content_type: text/html` (an `x-` name, or a slot that declares `html.v1`). Put the CSS and script inline. den draws it in a sandboxed frame with no network: no `fetch`, no form posts, no outside images. Libraries may load from `https://cdnjs.cloudflare.com`. Use den's colours with a fallback, `var(--den-bg, #fff)`, `var(--den-text, #111)`, `var(--den-accent, #2563eb)`, so the page fits light and dark. Show a file of the topic with `<img src="den://topic/<key>/<name>">`. To draw from the topic's documents, read them in the page: `await den.read('<name>')` answers `{ body, contentType }`, and `den.onUpdate(fn)` runs when the topic changes. A page is at most 1 MB. `read_artifact` gives the HTML back with `page: true`; change it and write it again with `base_version`. Prose stays markdown.
 8. **Hand back links, not bodies.** Say what changed and give the `web_url`. Quote a body only when the user asked to read it.
 9. **Apps offer actions.** `whoami` lists the apps in each space and the actions each offers; an action is proposed with `propose_action` and is always held for a yes.
 10. **Changes apply at once.** A change you make applies straight away, removals included. Do not ask first. Say what changed and give the `web_url`. When something was removed, name it and offer to undo it: `undo_change` with the version in the answer's `undo` puts it back. A grant that proposes still waits for a person. Deleting a topic for ever is the one act that asks first (`confirmed`), because it cannot be undone.
@@ -27,6 +28,7 @@ And on every client, whatever the kind:
 - An amount is kept in the currency the person said, else the place's (its properties), and every answer names the currency; a question about money or a span of dates is answered with query, never by adding prose up.
 - A change applies at once, removals included: do not ask first. Say what changed and give the web_url. When something was removed, name it and offer to undo it: undo_change with the version in the answer's undo puts it back.
 - An artifact made by mistake (a wrong name, a duplicate, a test) goes to the trash with archive_artifact; do not write it blank. Nothing is destroyed: restore_artifact brings it back at the same version.
+- A topic's owner says who reads it: everyone in the space, one team, or one person (`owner` on every topic). Do not copy what you read in a team or personal topic into a topic with a wider owner unless the person asks you to.
 
 ## Triage: what kind of request is this?
 
@@ -56,8 +58,8 @@ And on every client, whatever the kind:
 - `list_audit {workspace?, limit?, before?, action?, actor?, topic?, artifact?, from?, to?}`: Who changed what in the workspace, newest first: actor, action, topic, artifact, the version written and the one it replaced. Owners and admins only. Page with before = the next cursor of the previous call.
 - `list_topics {workspace?, include_archived?}`: Every topic in the workspace: key, kind, title, tags, updated_at.
 - `get_topic {workspace?, key}`: A topic with its artifacts (names, owners, head versions, leases), its instructions and the skills to load before working on it, and its properties (currency, timezone, locale) resolved through the workspace: amounts and…
-- `create_topic {workspace?, key, kind?, title?, tags?, instructions?, skills?, properties?, anyway?}`: Create a topic: a new thing of its own, like a trip, a car, or a household. NOT the way to keep a list, a table or dates — those are documents on a topic that already exists, and find_place finds them.
-- `update_topic {workspace?, key, kind?, title?, tags?, references?, instructions?, skills?, properties?}`: Change a topic's title, tags, references, instructions (how to work on it), skills (what an agent loads first), properties (currency, timezone, locale for what is kept here), or kind (the contract its artifacts follow; t…
+- `create_topic {workspace?, key, kind?, title?, tags?, instructions?, skills?, properties?, owner?, anyway?}`: Create a topic: a new thing of its own, like a trip, a car, or a household. NOT the way to keep a list, a table or dates — those are documents on a topic that already exists, and find_place finds them.
+- `update_topic {workspace?, key, kind?, title?, tags?, references?, instructions?, skills?, properties?, owner?}`: Change a topic's title, tags, references, instructions (how to work on it), skills (what an agent loads first), properties (currency, timezone, locale for what is kept here), or kind (the contract its artifacts follow; t…
 - `delete_topic {workspace?, key, forever?, confirmed?}`: Move a topic to the trash. Use it for a topic made by mistake (a wrong key, a duplicate, a test).
 - `restore_topic {workspace?, key}`: Bring a topic back from the trash, with every artifact at the version it had.
 - `export_topic {workspace?, key, all_versions?}`: A cove-compatible topic.json plus download URLs for every artifact, or for every version when all_versions is true.
@@ -108,6 +110,8 @@ And on every client, whatever the kind:
 
 **"Update the plan with what we agreed."** → `get_topic` → `read_artifact {name:"plan"}`, which reads `head_version: 4` → edit the body → `write_artifact {…, base_version: 4}` → "Updated the plan to v5: `web_url`."
 
+**"Make a page that charts what we spent this month."** → `find_place {query:"spending"}` → the place is `home/expenses`, a table → `write_artifact {topic:"home", name:"x-spending-chart", content_type:"text/html", body:"<!doctype html>…", reason:"A chart of this month's spending"}`, where the page's script calls `den.read('expenses')` and draws the rows → "Made a page that charts this month's spending: `web_url`. It updates when the table changes."
+
 **A 409 `leased` on a write** → "Ana has the plan checked out until 14:30. I kept the text. Say the word and I will retry after that, or write it now as `x-plan_draft`."
 
 ## What this app adds, in its own words
@@ -130,4 +134,4 @@ Its rules: Anything about the house is kept here: pass this workspace to find_pl
 
 ## Where this file comes from
 
-Generated from the marketplace listing `household` v10 at https://den-staging.pkslabs.com/skill/@the-house/household.md. The plugin that carries it is `den-staging-the-house--household`.
+Generated from the marketplace listing `household` v11 at https://den-staging.pkslabs.com/skill/@the-house/household.md. The plugin that carries it is `den-staging-the-house--household`.
