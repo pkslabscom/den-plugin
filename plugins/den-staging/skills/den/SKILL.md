@@ -94,6 +94,7 @@ If `whoami` shows a workspace with no topics, call `list_workspaces` and pass `w
 - `get_marketplace_kind {name}`: One listing in full: the pitch, the review state, and the kind manifest it installs (slots, owners, instructions). name is the listing's address, @<workspace>/<name> as its answers give it, or its bare name.
 - `install_kind {name, as?, version?, workspace?}`: Copy an approved marketplace kind into the workspace. The copy belongs to the workspace and can be changed there. as picks another kind name. Installing again updates a copy that came from the same listing.
 - `publish_kind {kind, name?, title, description, category, tags?, official?, draft?, workspace?}`: Offer one of the workspace's kinds on the marketplace. A member's listing waits for den staff to approve it; staff's is live at once.
+- `import_app {app, dry_run?, publish?, workspace?}`: Import a whole den app from one app.json: its kinds into the workspace, and its store listing when publish says so.
 - `list_skills {workspace?}`: The skills in the workspace: name, description (the trigger sentence), updated_at. A skill is a SKILL.md with support files that Claude Code loads from ~/.claude/skills/<name>. Read one with get_skill.
 - `get_skill {workspace?, name, bodies?}`: One skill: its SKILL.md body and the list of support files. Pass bodies to get every file. Load it when a topic lists the skill by name and it is not installed locally.
 - `put_skill {workspace?, name, description?, files}`: Create or update a skill from its files. files must include SKILL.md, whose frontmatter name equals the skill name. Unchanged files are skipped. Support files you leave out are removed. Every change is a new version.
@@ -102,6 +103,41 @@ If `whoami` shows a workspace with no topics, call `list_workspaces` and pass `w
 ## The kinds marketplace
 
 `list_marketplace {category?, q?, mine?}` shows den-wide kinds any workspace can install. Official ones come first, marked `official`, then community ones that staff reviewed. `get_marketplace_kind {name}` is one listing in full, with the manifest it installs. `install_kind {name, as?}` copies it into the workspace as a kind of its own, for an owner or an admin. The copy carries `source: {listing, version}` and can be changed locally. `publish_kind {kind, title, description, category, tags?}` offers a workspace kind to everyone. A member's listing waits for staff review. Staff publish at once. Categories: engineering, product, design, research, writing, operations, business, personal, household. When a user asks "is there a kind for X", browse the marketplace before you create one.
+
+## Build an app in Claude
+
+A den app is one or more kinds and, when it is offered to others, a store listing. You can write it as one `app.json` and give it to `import_app`. No SDK is needed. This version holds kinds and a listing. It has no views and no screenshots.
+
+1. Write `app.json` with the person. The format is in the `import_app` description. Each kind is the same as `create_kind` and `set_kind_artifact` make it.
+2. Call `import_app {app}`. This is a dry run: den checks the whole file, writes nothing, and lists each change as `create`, `update` or `same`.
+3. Show the changes to the person. After they agree, call `import_app {app, dry_run: false}`.
+4. When den refuses, the answer lists every refusal and nothing is written. Fix them all, then go back to step 2.
+5. To offer the app to others, add `publish: "draft"` (only the author and den staff see it) or `publish: "submit"` (den staff review it). There is one listing for each kind. A changed app needs a new `version` before it is published again.
+
+A minimal example:
+
+```json
+{
+  "format": "den.app/1",
+  "name": "reading",
+  "version": "0.1.0",
+  "kinds": [
+    {
+      "kind": "reading",
+      "description": "Books to read, and books read.",
+      "instructions": "Add a book when somebody names one. Tick it when they finish it.",
+      "artifacts": {
+        "books": { "owner": "chat", "schema": "table.v1", "label": "Books",
+          "columns": [ { "id": "title", "name": "Title", "type": "text" }, { "id": "done", "name": "Read", "type": "bool" } ] }
+      }
+    }
+  ],
+  "listing": { "title": "Reading", "tagline": "Books to read and what you read.",
+    "description": "Keeps a list of books to read. It adds nothing without being asked.", "category": "personal" }
+}
+```
+
+The workspace must be allowed to author kinds, and the caller must be an owner or an admin. When den refuses for that reason, tell the person to ask den to switch it on.
 
 ## Worked examples
 
