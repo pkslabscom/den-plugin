@@ -94,7 +94,7 @@ If `whoami` shows a workspace with no topics, call `list_workspaces` and pass `w
 - `get_marketplace_kind {name}`: One listing in full: the pitch, the review state, and the kind manifest it installs (slots, owners, instructions). name is the listing's address, @<workspace>/<name> as its answers give it, or its bare name.
 - `install_kind {name, as?, version?, workspace?}`: Copy an approved marketplace kind into the workspace. The copy belongs to the workspace and can be changed there. as picks another kind name. Installing again updates a copy that came from the same listing.
 - `publish_kind {kind, name?, title, description, category, tags?, official?, draft?, workspace?}`: Offer one of the workspace's kinds on the marketplace. A member's listing waits for den staff to approve it; staff's is live at once.
-- `import_app {app, dry_run?, publish?, workspace?}`: Import a whole den app from one app.json: its kinds into the workspace, and its store listing when publish says so.
+- `import_app {app, dry_run?, publish?, workspace?}`: Import a whole den app from one app.json: its kinds into the workspace, a screen for each kind that has one, and its store listing when publish says so.
 - `list_skills {workspace?}`: The skills in the workspace: name, description (the trigger sentence), updated_at. A skill is a SKILL.md with support files that Claude Code loads from ~/.claude/skills/<name>. Read one with get_skill.
 - `get_skill {workspace?, name, bodies?}`: One skill: its SKILL.md body and the list of support files. Pass bodies to get every file. Load it when a topic lists the skill by name and it is not installed locally.
 - `put_skill {workspace?, name, description?, files}`: Create or update a skill from its files. files must include SKILL.md, whose frontmatter name equals the skill name. Unchanged files are skipped. Support files you leave out are removed. Every change is a new version.
@@ -106,13 +106,17 @@ If `whoami` shows a workspace with no topics, call `list_workspaces` and pass `w
 
 ## Build an app in Claude
 
-A den app is one or more kinds and, when it is offered to others, a store listing. You can write it as one `app.json` and give it to `import_app`. No SDK is needed. This version holds kinds and a listing. It has no views and no screenshots.
+A den app is one or more kinds, an optional screen (a view) for each kind, and, when it is offered to others, a store listing. You can write it as one `app.json` and give it to `import_app`. No SDK and no build are needed.
 
 1. Write `app.json` with the person. The format is in the `import_app` description. Each kind is the same as `create_kind` and `set_kind_artifact` make it.
 2. Call `import_app {app}`. This is a dry run: den checks the whole file, writes nothing, and lists each change as `create`, `update` or `same`.
 3. Show the changes to the person. After they agree, call `import_app {app, dry_run: false}`.
 4. When den refuses, the answer lists every refusal and nothing is written. Fix them all, then go back to step 2.
 5. To offer the app to others, add `publish: "draft"` (only the author and den staff see it) or `publish: "submit"` (den staff review it). There is one listing for each kind. A changed app needs a new `version` before it is published again.
+
+**A view** is one self-contained HTML file in `views: [{ kind, html }]`, at most 1 MB. Write it like a den page (rule 7a): inline CSS and script, no network, den's colours with a fallback. `await den.read('<slot>')` answers `{ body, contentType }`; a list or table body is JSON text. `den.onUpdate(fn)` runs when the record changes, so read again there. A view only reads. den never rewrites a view version it has: when you change the HTML, change the app's `version` too. A kind with no view is shown with den's own pages.
+
+**Screenshots** are the view drawn over a sample: `listing.screenshots: [{ caption, sample: { bodies: { <slot>: <document> } } }]`, at most 4. Each body must fit its slot. Use made-up records, never the person's own.
 
 A minimal example:
 
@@ -132,10 +136,18 @@ A minimal example:
       }
     }
   ],
+  "views": [
+    { "kind": "reading", "title": "Books",
+      "html": "<!doctype html><html><head><style>body{font:15px var(--den-font,system-ui);color:var(--den-text,#111);background:var(--den-bg,#fff);margin:0;padding:16px}li.done{color:var(--den-muted,#666);text-decoration:line-through}</style></head><body><h1>Books</h1><ul id=\"list\"></ul><script>async function draw(){const r=await den.read('books');const t=JSON.parse(r.body);document.getElementById('list').innerHTML='';for(const row of t.rows){const li=document.createElement('li');li.textContent=row.cells.title;if(row.cells.done)li.className='done';document.getElementById('list').append(li);}}draw();den.onUpdate(draw);</script></body></html>" }
+  ],
   "listing": { "title": "Reading", "tagline": "Books to read and what you read.",
-    "description": "Keeps a list of books to read. It adds nothing without being asked.", "category": "personal" }
+    "description": "Keeps a list of books to read. It adds nothing without being asked.", "category": "personal",
+    "screenshots": [ { "caption": "The reading list", "sample": { "bodies": { "books": { "columns": [ { "id": "title", "name": "Title", "type": "text" }, { "id": "done", "name": "Read", "type": "bool" } ],
+      "rows": [ { "id": "r1", "cells": { "title": "A book about rivers", "done": true } }, { "id": "r2", "cells": { "title": "A field guide to moths", "done": false } } ] } } } } ] }
 }
 ```
+
+Use `textContent` for what the record says, never `innerHTML` with it, so a title can never become markup.
 
 The workspace must be allowed to author kinds, and the caller must be an owner or an admin. When den refuses for that reason, tell the person to ask den to switch it on.
 
